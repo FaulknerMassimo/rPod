@@ -12,6 +12,13 @@ music and videos and reaches the settings the wheel can't.
 
 Full spec, hardware BOM, GPIO map, and phased build plan: [`docs/PLAN.md`](docs/PLAN.md).
 
+## YouTube video
+<p align="center">
+  <a href="https://youtu.be/R5irl6ECISM">
+    <img src="https://img.youtube.com/vi/R5irl6ECISM/maxresdefault.jpg" alt="rPod demo video on YouTube" width="560">
+  </a>
+</p>
+
 ## Setting up
 
 This takes a bare Raspberry Pi Zero 2 W, the parts in §1, and a Linux PC,
