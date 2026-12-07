@@ -44,6 +44,11 @@ typedef struct {
     /* Claim BlueZ's default pairing agent (audio/bluetooth.h): the device,
      * where nothing else pairs -- not the sim, on the desktop's BlueZ. */
     bool bt_default_agent;
+    /* Where Settings > Wi-Fi finds NetworkManager (net/wifi.h): NULL for the
+     * system bus (the device), "" for nowhere, else a D-Bus address -- the
+     * sim's is tools/fake-nm.py's, never the desktop's own Wi-Fi unless
+     * asked. */
+    const char *wifi_bus;
     /* The PiSugar's I2C bus (power/battery.h); NULL/"" -> no battery */
     const char *battery_i2c;
     /* Extras > Home Assistant's server address and token (ha/ha.h); NULL ->

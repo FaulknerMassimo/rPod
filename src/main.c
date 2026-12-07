@@ -83,6 +83,7 @@ int main(void)
         .video_dir = video_dir,
         .video_state = video_state,
         .bt_default_agent = true,
+        .wifi_bus = NULL, /* the system bus's NetworkManager */
         .battery_i2c = battery_i2c,
         .shutdown_state = shutdown_state,
         .ha_state = ha_state,

@@ -258,6 +258,14 @@ real local MPD instance in `tools/sim/` — see `src/audio/mpd_client.c` and
   pairing there acts on the desktop's real adapter. Test it against
   python-dbusmock's `bluez5` template on a private bus instead
   (`DBUS_SYSTEM_BUS_ADDRESS`, which sd-bus honors), never the real one.
+- Settings → Wi-Fi (`src/net/wifi.c`) drives NetworkManager over D-Bus,
+  and in the sim only on the bus `RPOD_WIFI_BUS` names -- unset, none at
+  all; `system`, the desktop's own, whose networks it would really join and
+  drop. Test against `tools/fake-nm.py` (a NetworkManager on a private bus;
+  it prints the address to use, and takes commands on stdin), never the
+  desktop's. On the device rpod has no login session, so NetworkManager's
+  polkit checks need `system/network/50-rpod-network.rules` (`make
+  deploy-run` installs it).
 - BlueZ only bonds while some agent is registered. With none, and
   `AlwaysPairable = false` (its default), the adapter is non-bondable and
   the kernel pairs with "no bonding": `bluetoothctl info` says `Paired:

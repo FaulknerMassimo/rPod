@@ -261,9 +261,12 @@ network must let mDNS through.
 | Check the wheel | `ssh rpod@rpod.local wheel-test-client` |
 | Restart the UI | `ssh rpod@rpod.local sudo systemctl restart rpod` |
 | Power off | Settings → Shut Down (on a PiSugar, it cuts the power after) |
+| Join another Wi-Fi network | Settings → Wi-Fi → pick it, type its password with the wheel |
 
 The device turns itself off after a spell idle on battery (Settings →
 Auto-Off), and when the battery runs out. Plugging it into USB charges it.
+Networks joined on the device are saved and connect by themselves at boot,
+like the one set up in Imager.
 
 ### 9. Troubleshooting
 

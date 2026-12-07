@@ -11,6 +11,7 @@
 #include "ha/ha.h"
 #include "input/input.h"
 #include "input/wheel_tuning.h"
+#include "net/wifi.h"
 #include "power/battery.h"
 #include "ui/airpods_notify.h"
 #include "ui/alarm.h"
@@ -332,6 +333,10 @@ int rpod_app_run(const rpod_board_t *board, const rpod_app_config_t *cfg)
      * bluetoothd, Settings > Bluetooth just says so. Needs lv_init() first
      * for its lv_timer. */
     rpod_bt_init(cfg->bt_default_agent);
+
+    /* NetworkManager for Settings > Wi-Fi (net/wifi.h). Never fails either:
+     * at boot NetworkManager starts after rPod, and it picks it up then. */
+    rpod_wifi_init(cfg->wifi_bus);
 
     /* Per-device volume (audio/volume_memory.h): follows Bluetooth audio
      * devices connecting/disconnecting, so needs rpod_bt_init() first. */

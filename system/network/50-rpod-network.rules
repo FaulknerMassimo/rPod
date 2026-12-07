@@ -1,0 +1,14 @@
+// Settings > Wi-Fi (src/net/wifi.h): rPod asks NetworkManager to switch
+// Wi-Fi, scan, join, disconnect and forget networks, which it checks with
+// polkit -- and rpod.service's user has no session for polkit to ask in.
+// The networks rPod saves are system-wide (they connect at boot, with
+// nobody logged in), so saving and forgetting them is settings.modify.system.
+polkit.addRule(function (action, subject) {
+    if (subject.user == "rpod" &&
+        (action.id == "org.freedesktop.NetworkManager.enable-disable-wifi" ||
+         action.id == "org.freedesktop.NetworkManager.wifi.scan" ||
+         action.id == "org.freedesktop.NetworkManager.network-control" ||
+         action.id == "org.freedesktop.NetworkManager.settings.modify.system")) {
+        return polkit.Result.YES;
+    }
+});

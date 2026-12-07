@@ -1,9 +1,10 @@
 #!/bin/sh
 # Base system for rPod (docs/PLAN.md §3) on a fresh Raspberry Pi OS Lite
 # 64-bit: packages, pigpio, boot config, boot time (boot/setup.sh), MPD and
-# rpod's own paths, then Bluetooth audio (bluetooth/setup.sh), AirPlay
-# (owntone/setup.sh) and the PiSugar 2 (pisugar/setup.sh). Everything the
-# deploy-* targets install on top of it needs this first.
+# rpod's own paths, Settings > Wi-Fi's polkit rule, then Bluetooth audio
+# (bluetooth/setup.sh), AirPlay (owntone/setup.sh) and the PiSugar 2
+# (pisugar/setup.sh). Everything the deploy-* targets install on top of it
+# needs this first.
 #
 # Runs on the Pi as root, from a copy of the repo's system/ directory --
 # `make pi-setup` rsyncs it over and runs this. Safe to re-run. Boot config
@@ -119,6 +120,12 @@ if [ ! -e /etc/rpod/env ]; then
     install -m 600 /dev/null /etc/rpod/env
     echo 'RPOD_FB=/dev/rpod-panel' >/etc/rpod/env
 fi
+
+# --- Settings > Wi-Fi (PLAN §8.9) --------------------------------------------
+#
+# rpod has no login session, so NetworkManager's polkit checks need this to
+# let it join and forget networks. `make deploy-run` installs it too.
+install -D -m 644 network/50-rpod-network.rules /etc/polkit-1/rules.d/50-rpod-network.rules
 
 # --- Bluetooth audio (PLAN §6.3) ---------------------------------------------
 sh bluetooth/setup.sh

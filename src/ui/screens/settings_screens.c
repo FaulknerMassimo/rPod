@@ -4,6 +4,7 @@
 #include "bluetooth_screens.h"
 #include "list_screen.h"
 #include "live_list.h"
+#include "wifi_screens.h"
 #include "audio/airpods.h"
 #include "audio/mpd_client.h"
 #include "power/battery.h"
@@ -343,6 +344,12 @@ static void on_settings_bluetooth(rpod_screen_stack_t *stack, void *item_ctx)
     rpod_screen_stack_push(stack, rpod_bluetooth_screen_build, NULL, NULL);
 }
 
+static void on_settings_wifi(rpod_screen_stack_t *stack, void *item_ctx)
+{
+    (void)item_ctx;
+    rpod_screen_stack_push(stack, rpod_wifi_screen_build, NULL, NULL);
+}
+
 static void on_settings_airpods(rpod_screen_stack_t *stack, void *item_ctx)
 {
     (void)item_ctx;
@@ -398,7 +405,7 @@ void rpod_settings_menu_build(rpod_screen_stack_t *stack, lv_obj_t *screen, void
     (void)stack;
     rpod_mpd_t *mpd = ctx;
 
-    rpod_list_item_t items[10] = { 0 };
+    rpod_list_item_t items[12] = { 0 };
     size_t count = 0;
 
     /* Connected AirPods go on top, the way iOS lists them above everything
@@ -413,6 +420,7 @@ void rpod_settings_menu_build(rpod_screen_stack_t *stack, lv_obj_t *screen, void
     }
 
     items[count++] = (rpod_list_item_t){ .text = "Bluetooth",    .chevron = true, .on_select = on_settings_bluetooth,    .item_ctx = NULL };
+    items[count++] = (rpod_list_item_t){ .text = "Wi-Fi",        .chevron = true, .on_select = on_settings_wifi,         .item_ctx = NULL };
     items[count++] = (rpod_list_item_t){ .text = "Backlight",    .chevron = true, .on_select = on_settings_backlight,    .item_ctx = NULL };
     items[count++] = (rpod_list_item_t){ .text = "Theme",        .chevron = true, .on_select = on_settings_theme,        .item_ctx = NULL };
     items[count++] = (rpod_list_item_t){ .text = "Haptics",      .chevron = true, .on_select = on_settings_placeholder,  .item_ctx = "Haptics" };

@@ -56,6 +56,18 @@ static void resolve_path(char *out, size_t out_size, const char *env, const char
     snprintf(out, out_size, "%s/%s", home != NULL ? home : "", home_suffix);
 }
 
+/* Settings > Wi-Fi's NetworkManager (net/wifi.h): RPOD_WIFI_BUS's address
+ * (tools/fake-nm.py prints one), "system" for the desktop's own -- which
+ * really joins and drops its networks -- or else none. */
+static const char *wifi_bus(void)
+{
+    const char *bus = getenv("RPOD_WIFI_BUS");
+    if (bus == NULL) {
+        return "";
+    }
+    return strcmp(bus, "system") == 0 ? NULL : bus;
+}
+
 int main(void)
 {
     rpod_board_t sim_board = {
@@ -121,6 +133,10 @@ int main(void)
          * private bus (python-dbusmock) where taking them over is fine. */
         .bt_default_agent = getenv("RPOD_BT_DEFAULT_AGENT") != NULL &&
                             strcmp(getenv("RPOD_BT_DEFAULT_AGENT"), "1") == 0,
+        /* Nowhere by default: on the system bus, Settings > Wi-Fi would
+         * drive the desktop's own Wi-Fi. RPOD_WIFI_BUS is tools/fake-nm.py's
+         * address, or "system" for the real thing. */
+        .wifi_bus = wifi_bus(),
         /* No battery unless RPOD_BATTERY_FAKE (power/battery.h) fakes one,
          * or RPOD_BATTERY_I2C names a real bus. */
         .battery_i2c = getenv("RPOD_BATTERY_I2C"),

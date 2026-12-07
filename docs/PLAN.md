@@ -134,6 +134,9 @@ rpod/
 │   ├── ha/                   # Home Assistant (§8.8)
 │   │   ├── ha.c/.h           # the REST client, on a worker thread, and its state
 │   │   └── json_read.c/.h    # a small JSON reader for its replies (`make test`)
+│   ├── net/                  # Settings > Wi-Fi (§8.9)
+│   │   ├── wifi.c/.h         # NetworkManager client over sd-bus
+│   │   └── wifi_util.c/.h    # security, passwords, SSIDs as names and keys (`make test`)
 │   ├── games/                # pure game logic, unit-tested (§8.5)
 │   │   ├── brick.c/.h        # Brick's rules and physics
 │   │   ├── quiz.c/.h         # Music Quiz's rounds and scoring
@@ -172,6 +175,7 @@ rpod/
 │   ├── owntone/              # AirPlay 2 through OwnTone (§6.3b)
 │   ├── tmpfiles.d/           # /run/mpd/airplay, the AirPlay feed's folder
 │   ├── pisugar/              # the PiSugar 2: power policy, RTC, polkit (§7.6)
+│   ├── network/              # polkit rule for Settings > Wi-Fi (§8.9)
 │   ├── mpd/                  # /etc/mpd.conf (§6.2)
 │   ├── wireplumber/          # WirePlumber's rpod profile (§6.3)
 │   ├── config.txt.d/         # dtoverlay fragments
@@ -183,6 +187,7 @@ rpod/
 ├── tools/
 │   ├── wheel-sniff.c         # raw 32-bit packet logger for §4.3
 │   ├── fake-airpods.py       # AAP peer for the sim (§6.3)
+│   ├── fake-nm.py            # NetworkManager on a private bus, for the sim (§8.9)
 │   ├── airpods-art.py        # AirPods pictures from freely licensed sources (§6.3)
 │   ├── wiring-diagram.py     # draws docs/wiring-zero2w.svg
 │   └── sim/                  # SDL harness to run UI on the dev machine
@@ -1251,6 +1256,7 @@ Main Menu
 ├── Settings
 │   ├── <AirPods>      (while connected: battery, noise control, settings §6.3)
 │   ├── Bluetooth      (scan, pair, connect; AirPods open their settings page)
+│   ├── Wi-Fi          (networks in range: join, password, forget; §8.9)
 │   ├── Backlight      (timeout -- brightness needs PWM, §8.3)
 │   ├── Haptics        (off / light / strong)
 │   ├── Sleep Timer    (pause and sleep in 15-120 min)
@@ -1714,6 +1720,86 @@ needs the WebSocket's registries, or templates), media players (the iPod
 is one), fractional target temperatures, and colour. Not tried yet on the
 Zero 2 W itself: the REST reply for a big installation is parsed whole
 (capped at 8 MB), which wants a look at memory on the device.
+
+### 8.9 Wi-Fi
+
+Settings > Wi-Fi joins networks from the wheel, through NetworkManager --
+Raspberry Pi OS's, which already holds the network Imager set up:
+
+- **Wi-Fi** switches the radio on and off (NetworkManager's
+  `WirelessEnabled`); "Blocked by rfkill" says when a hard block wins.
+- **Networks** lists every network in range by name, A-Z (by signal, the
+  rows would shuffle under the wheel at every scan), the connected one
+  first, then the saved ones. A row says how strong the network is
+  (Excellent, Good, Fair, Weak) and, under its name, its security, "Saved",
+  the address it got, or why it last failed -- in the classic themes, whose
+  rows are one line, a failure takes the strength's place. Hidden and
+  ad-hoc networks aren't listed; WEP and 802.1X ("Enterprise") ones are,
+  but can't be joined: one needs a username, the other is long broken.
+- Center on an **open** (or Enhanced Open) network joins it. On one with a
+  **password** (WPA2, WPA3) it opens a keyboard: the New Playlist one with
+  both cases and every printable symbol over two pages. The password shows
+  as it's typed -- the wheel makes typos easy, and a hidden one couldn't be
+  checked. Join goes back to the list, where the row says Connecting...,
+  then Connected or "Wrong password".
+- A **saved** network opens its page: signal, security and address,
+  Connect or Disconnect, Forget This Network -- and after a failure, Enter
+  Password, for a password changed on the router.
+- **Not in Range** lists the saved networks that aren't around, to forget.
+
+While the list is open it scans every 30 s (NetworkManager scans rarely
+while connected).
+
+**How it talks** (`src/net/wifi.c`). NetworkManager's D-Bus API over
+sd-bus, the way Bluetooth talks to BlueZ (§6.3): every call asynchronous,
+an lv_timer draining the connection, and a mirror of NetworkManager's
+objects -- its switch, the first Wi-Fi device, access points, active
+connections and saved profiles (whose SSIDs take a GetSettings each) --
+seeded by ObjectManager.GetManagedObjects on `/org/freedesktop` and kept
+current by its signals. A network is an SSID: its strongest access point's
+signal and security, merged with any saved profile for it.
+
+Joining a new network is AddAndActivateConnection with a new profile that's
+system-wide (no `connection.permissions`) and keeps its password
+(`psk-flags` 0), so it connects at boot with nobody logged in, like
+Imager's; a saved one is ActivateConnection. rPod follows the active
+connection until it's up or gone. A new profile that never connected is
+deleted again, so a wrong password isn't kept, and a new password for a
+saved network replaces the old profile only once it works. Why a join
+failed comes from the device's state reason: with no secret agent to ask
+for another, a refused password is NO_SECRETS. Disconnect is
+Device.Disconnect, which also keeps NetworkManager from reconnecting by
+itself until a network is picked (or the Pi restarts).
+
+NetworkManager starts after rPod at boot (§3), so rPod never D-Bus-activates
+it -- that would pull it ahead of the UI -- and picks it up when it
+appears, or comes back after a restart.
+
+**Permissions.** NetworkManager asks polkit about all of this, and
+rpod.service has no login session for it to ask in:
+`system/network/50-rpod-network.rules` (installed by `make pi-setup` and
+`make deploy-run`) lets the `rpod` user switch Wi-Fi, scan, connect and
+disconnect (`network-control`), and save and delete system-wide profiles
+(`settings.modify.system`). Without it, every change says "Not allowed
+(polkit rule missing?)".
+
+**Testing.** The sim leaves the desktop's Wi-Fi alone -- on the system bus,
+Disconnect would drop this machine off its network: `RPOD_WIFI_BUS` names
+the bus, and unset there's none. `tools/fake-nm.py` is a NetworkManager on
+a private bus of its own (it prints the address) with networks of every
+kind, saved and connected ones among them; commands on its stdin switch it
+off, block it, move networks in and out of range, change a router's
+password, drop the connection and restart it, `FAKE_NM_DENY=1` refuses like
+a missing polkit rule, and `FAKE_NM_REVERSE=1` sends a failure's signals in
+the other order. `make test` covers the pure parts (`src/net/wifi_util.c`):
+security from access point flags and from a profile's key-mgmt, password
+rules, signal bars, and SSIDs -- up to 32 arbitrary bytes -- as names to
+show (invalid UTF-8 as '?') and as list keys (63 bytes; hex behind a '#' for
+one with a NUL or starting with '#').
+
+Not done: hidden networks (Other Network... would need the SSID typed and
+its security picked), WEP and 802.1X, a static address, and a Wi-Fi icon in
+the status bar. Not tried yet on the Zero 2 W itself.
 
 ---
 

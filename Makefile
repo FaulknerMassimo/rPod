@@ -7,7 +7,8 @@
 #   make build         - cross-compile the on-device binary for the Pi (aarch64),
 #                        and its boot logo (rpod-splash)
 #   make deploy         - rsync the built binaries + system files to rpod.local
-#   make deploy-run      - deploy, then restart the rpod systemd service
+#   make deploy-run      - deploy, then restart the rpod systemd service (and
+#                          install Settings > Wi-Fi's polkit rule)
 #   make deploy-wheel    - build + install the click wheel daemon (rpod-wheel)
 #                          and its test tools on rpod.local; needs pigpio there
 #   make deploy-overlay  - compile + install the panel's device-tree overlay
@@ -153,6 +154,7 @@ RPOD_UI_SRCS := src/ui/theme.c \
                 src/ui/screens/settings_screens.c \
                 src/ui/screens/live_list.c \
                 src/ui/screens/bluetooth_screens.c \
+                src/ui/screens/wifi_screens.c \
                 src/ui/screens/output_screens.c \
                 src/ui/screens/sheet.c \
                 src/ui/screens/airpods_screens.c \
@@ -177,6 +179,8 @@ RPOD_UI_SRCS := src/ui/theme.c \
                 src/audio/mpd_client.c \
                 src/audio/embedded_art.c \
                 src/audio/bluetooth.c \
+                src/net/wifi.c \
+                src/net/wifi_util.c \
                 src/audio/sinks.c \
                 src/audio/sinks_parse.c \
                 src/audio/aap.c \
@@ -315,6 +319,7 @@ deploy: build
 		$(BUILD_DIR)/rpod-splash \
 		system/systemd/ \
 		system/udev/ \
+		system/network/ \
 		$(PI_USER)@$(PI_HOST):/tmp/rpod-deploy/
 
 .PHONY: deploy-run
@@ -324,6 +329,8 @@ deploy-run: deploy
 		sudo install -m 644 /tmp/rpod-deploy/rpod.service /tmp/rpod-deploy/rpod-splash.service \
 			/etc/systemd/system/ && \
 		sudo install -m 644 /tmp/rpod-deploy/99-rpod-panel.rules /etc/udev/rules.d/ && \
+		sudo install -D -m 644 /tmp/rpod-deploy/50-rpod-network.rules \
+			/etc/polkit-1/rules.d/50-rpod-network.rules && \
 		sudo udevadm control --reload && \
 		sudo udevadm trigger --subsystem-match=backlight --subsystem-match=graphics && \
 		sudo systemctl daemon-reload && \
@@ -567,7 +574,8 @@ test: $(BUILD_DIR)/test/test_aap $(BUILD_DIR)/test/test_avrcp_volume \
       $(BUILD_DIR)/test/test_brick $(BUILD_DIR)/test/test_quiz \
       $(BUILD_DIR)/test/test_web $(BUILD_DIR)/test/test_video \
       $(BUILD_DIR)/test/test_gauge $(BUILD_DIR)/test/test_ha \
-      $(BUILD_DIR)/test/test_sinks $(BUILD_DIR)/test/test_wii
+      $(BUILD_DIR)/test/test_sinks $(BUILD_DIR)/test/test_wii \
+      $(BUILD_DIR)/test/test_wifi
 	$(BUILD_DIR)/test/test_aap
 	$(BUILD_DIR)/test/test_avrcp_volume
 	$(BUILD_DIR)/test/test_gestures
@@ -582,6 +590,7 @@ test: $(BUILD_DIR)/test/test_aap $(BUILD_DIR)/test/test_avrcp_volume \
 	$(BUILD_DIR)/test/test_ha
 	$(BUILD_DIR)/test/test_sinks
 	$(BUILD_DIR)/test/test_wii
+	$(BUILD_DIR)/test/test_wifi
 
 $(BUILD_DIR)/test/test_aap: tests/test_aap.c src/audio/aap.c src/audio/aap.h
 	@mkdir -p $(dir $@)
@@ -637,6 +646,10 @@ $(BUILD_DIR)/test/test_ha: tests/test_ha.c src/ha/ha.c src/ha/ha.h src/ha/json_r
 $(BUILD_DIR)/test/test_wii: tests/test_wii.c src/ui/wii_frames.h src/audio/mpd_client.h
 	@mkdir -p $(dir $@)
 	$(CC) $(TEST_CFLAGS) tests/test_wii.c -o $@
+
+$(BUILD_DIR)/test/test_wifi: tests/test_wifi.c src/net/wifi_util.c src/net/wifi_util.h
+	@mkdir -p $(dir $@)
+	$(CC) $(TEST_CFLAGS) tests/test_wifi.c src/net/wifi_util.c -o $@
 
 $(BUILD_DIR)/test/test_sinks: tests/test_sinks.c src/audio/sinks_parse.c src/audio/sinks_parse.h src/ha/json_read.c src/ha/json_read.h
 	@mkdir -p $(dir $@)
